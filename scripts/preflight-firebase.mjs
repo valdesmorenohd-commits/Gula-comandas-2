@@ -6,6 +6,7 @@ const firebase=JSON.parse(read('firebase.json'));
 const aliases=JSON.parse(read('.firebaserc'));
 assert.equal(aliases.projects.default,'gula-comandas-2-0-pruebas','Proyecto Firebase distinto al acordado');
 assert.equal(pkg.type,'module','El backend debe usar ESM');
+assert.equal(String(pkg.engines?.node),'22','Firebase Functions debe usar Node.js 22; Node.js 20 ya no se despliega');
 assert.equal(pkg.main,'index.mjs','La entrada de Functions no coincide');
 assert.ok(firebase.firestore?.rules==='firebase/firestore.rules','Las reglas tienen otra ubicación');
 assert.ok(firebase.functions?.some(x=>x.source==='functions'&&x.codebase==='ventas'),'Código de ventas no configurado');
