@@ -11,6 +11,19 @@
 4. Configurar presupuesto y alertas en Google Cloud; las alertas por sí solas **no bloquean cargos**.
 5. Completar las pruebas de GitHub Actions y ejecutar `node scripts/preflight-firebase.mjs`. La salida de preflight advierte deliberadamente que el frontend sigue teniendo demo.
 
+## Vía de despliegue desde GitHub, sin computador local
+
+La rama incluye el workflow **`.github/workflows/desplegar-backend-firebase.yml`**, que **no se ejecuta automáticamente** y no publica la demostración web.
+
+Para permitirle acceder a Google Cloud primero hay que configurar **Workload Identity Federation (OIDC)** y una cuenta de servicio con permisos mínimos de despliegue. Son necesarias estas variables de GitHub Actions:
+
+- `GULA_GCP_WORKLOAD_IDENTITY_PROVIDER`: identificador completo del proveedor OIDC autorizado en Google Cloud.
+- `GULA_GCP_DEPLOY_SERVICE_ACCOUNT`: correo de la cuenta de servicio limitada al despliegue.
+
+No guardar claves JSON privadas ni tokens en el repositorio ni enviarlos por chat. Restringir la identidad a **este repositorio y a la rama exacta** de despliegue; revisar permisos en IAM antes de publicar. El workflow pide escribir el ID exacto del proyecto, aceptar explícitamente el despliegue y atravesar el entorno protegido `firebase-backend-gula` con aprobación humana.
+
+**Estado de conexión:** todavía no hay autorización Firebase/Google Cloud conectada a esta conversación, y aún no se han configurado esas variables ni verificado el acceso IAM. El workflow está preparado pero NO desplegado y GitHub puede requerir que el archivo exista primero en la rama por defecto para permitir ejecutarlo desde Actions. No iniciar un despliegue con una identidad desconocida.
+
 ## Despliegue inicial solo del backend — desde un PC autorizado
 
 No ejecutar hasta verificar lo anterior y aprobar el cambio de reglas.
