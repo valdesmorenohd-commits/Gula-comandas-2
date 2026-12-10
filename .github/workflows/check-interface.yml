@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Verificar preparación Firebase y bloqueo de demo
+        run: node scripts/preflight-firebase.mjs
       - name: Comprobar sintaxis módulo Firebase
         run: node --check src/firebase-members.mjs
       - name: Comprobar módulos de datos compartidos
