@@ -24,6 +24,9 @@ for(const name of expected){
 assert.ok(rules.includes('match /businesses/{businessId}'),'Reglas sin negocio');
 assert.ok(rules.includes('hasPermission'),'Reglas sin permisos por usuario');
 assert.ok(!/allow read, write:\s*if true/.test(rules),'Reglas públicas peligrosas');
+const release=read('src/release-mode.mjs');
+assert.ok(/export const LIVE_SALES_ENABLED = false;/.test(release),
+ 'No desplegar desde esta rama con ventas reales activas sin auditoría y aprobación');
 const html=read('index.html');
 assert.ok(html.includes('DEMO LOCAL'),'La página actual todavía contiene datos de prueba: no publicarla como aplicación de ventas');
 assert.ok(html.includes('id="cloudWorkspace"'),'Falta la interfaz de ventas compartidas');
