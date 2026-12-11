@@ -392,8 +392,8 @@ body.picker-open{overflow:hidden}
 <section id="cloud" hidden><h1>Ventas compartidas · Firebase</h1>
 <p class="muted sub">Módulo en preparación. Solo se habilitará para ventas después de desplegar y comprobar Cloud Functions, reglas y respaldos. No modifica las comandas locales.</p>
 <div id="cloudWorkspace">
-<div class="panel"><h2>Estado</h2><p data-cloud="message" class="muted sub" role="status">Esperando acceso autorizado.</p><p data-cloud="pendingNotice" class="sub" role="alert"></p><div class="buttons"><button type="button" class="secondary" data-cloud-action="checkPending">Comprobar operaciones pendientes</button></div></div>
-<div class="panel"><h2>Nueva Comanda compartida</h2>
+<div class="panel" data-live-panel="status"><h2>Estado</h2><p data-cloud="message" class="muted sub" role="status">Esperando acceso autorizado.</p><p data-cloud="pendingNotice" class="sub" role="alert"></p><div class="buttons"><button type="button" class="secondary" data-cloud-action="checkPending">Comprobar operaciones pendientes</button></div></div>
+<div class="panel" data-live-panel="new"><h2>Nueva Comanda compartida</h2>
 <div class="grid">
 <div><label>Cliente</label><input data-cloud="customer" list="gulaCloudCustomerSuggestions" maxlength="100" autocomplete="off" placeholder="Escribe 4 letras para buscar"><datalist id="gulaCloudCustomerSuggestions"></datalist><small data-cloud="customerHint" class="muted sub">Puedes escribir un cliente nuevo.</small><button type="button" class="secondary" data-cloud-action="quickClient">Guardar nuevo cliente en el catálogo</button></div>
 <div><label>Entrega</label><input data-cloud="date" type="date"></div>
@@ -412,7 +412,7 @@ body.picker-open{overflow:hidden}
 <div class="buttons"><button type="button" class="primary" data-cloud-action="new">Guardar comanda en Firebase</button></div>
 <div class="buttons"><button type="button" class="secondary" data-cloud-action="editOrder">Guardar cambios en comanda seleccionada</button></div>
 <p data-cloud="productCount" class="muted sub"></p></div>
-<div class="panel"><h2>Historial Comandas compartidas</h2>
+<div class="panel" data-live-panel="history"><h2>Historial Comandas compartidas</h2>
 <label>Buscar cliente o número</label><input data-cloud="search" type="search" placeholder="Buscar">
 <div data-cloud="orders" class="spaced"></div>
 <h3>Comanda seleccionada</h3><p data-cloud="selectedOrder" class="muted sub">Selecciona una comanda del historial</p>
@@ -428,7 +428,7 @@ body.picker-open{overflow:hidden}
 <div class="grid"><div><label>Devolución ($)</label><input data-cloud="refundAmount" type="number" min="1"></div>
 <div><label>Medio</label><select data-cloud="refundMethod"><option value="efectivo">Efectivo</option><option value="tef">TEF</option></select></div></div>
 <div class="buttons"><button class="secondary" type="button" data-cloud-action="refund">Registrar devolución</button></div></details></div>
-<div class="panel"><h2>Productos</h2><div data-cloud="productList"></div>
+<div class="panel" data-live-panel="products"><h2>Productos</h2><div data-cloud="productList"></div>
 <details><summary>Agregar o editar producto</summary><div class="grid">
 <div><label>Producto existente</label><select data-cloud="productEdit"><option value="">Nuevo producto</option></select></div>
 <div><label>Nombre</label><input data-cloud="productName"></div>
@@ -438,21 +438,21 @@ body.picker-open{overflow:hidden}
 <label>Opciones y recargos (una por línea: nombre|recargo)</label>
 <textarea data-cloud="productOptions" rows="3" placeholder="Manjar|0&#10;Nutella|500"></textarea>
 <div class="buttons"><button type="button" data-cloud-action="product">Guardar producto</button></div></details></div>
-<div class="panel"><h2>Clientes</h2><p data-cloud="clientCount" class="muted sub"></p>
+<div class="panel" data-live-panel="clients"><h2>Clientes</h2><p data-cloud="clientCount" class="muted sub"></p>
 <details><summary>Agregar o editar cliente</summary><div class="grid">
 <div><label>Cliente existente</label><select data-cloud="clientEdit"><option value="">Nuevo cliente</option></select></div>
 <div><label>Nombre</label><input data-cloud="clientName"></div>
 <div><label>Teléfono</label><input data-cloud="clientPhone"></div></div>
 <label>Observaciones</label><textarea data-cloud="clientNotes"></textarea>
 <div class="buttons"><button type="button" data-cloud-action="client">Guardar cliente</button></div></details></div>
-<div class="panel"><h2>Inventario</h2><div data-cloud="inventoryList"></div>
+<div class="panel" data-live-panel="inventory"><h2>Inventario</h2><div data-cloud="inventoryList"></div>
 <details><summary>Movimiento de existencias</summary><div class="grid">
 <div><label>Producto</label><select data-cloud="inventoryProduct"></select></div>
 <div><label>Fecha (si aplica)</label><input type="date" data-cloud="inventoryDate"></div>
 <div><label>Cantidad (positiva o negativa)</label><input data-cloud="inventoryDelta" type="number" step="1"></div>
 <div><label>Motivo</label><input data-cloud="inventoryReason"></div></div>
 <div class="buttons"><button type="button" data-cloud-action="adjust">Registrar ajuste</button></div></details></div>
-<div class="panel"><h2>Caja</h2><p data-cloud="cashTotal" class="muted sub"></p>
+<div class="panel" data-live-panel="cash"><h2>Caja</h2><p data-cloud="cashTotal" class="muted sub"></p>
 <details><summary>Entrada, salida o retiro</summary><div class="grid">
 <div><label>Movimiento</label><select data-cloud="cashDirection"><option value="in">Ingreso</option><option value="out">Egreso o retiro</option></select></div>
 <div><label>Categoría</label><input data-cloud="cashCategory"></div>
@@ -468,7 +468,7 @@ body.picker-open{overflow:hidden}
 <div data-cloud="closePreview" class="spaced" role="status">Pulsa Revisar caja para consultar el resumen.</div>
 <label><input data-cloud="pendingReviewed" type="checkbox"> Revisé las comandas pendientes</label>
 <div class="buttons"><button class="secondary" type="button" data-cloud-action="close">Confirmar cierre</button></div></details></div>
-<div class="panel"><h2>Informes compartidos</h2>
+<div class="panel" data-live-panel="reports"><h2>Informes compartidos</h2>
 <p class="muted sub">Ventas según fecha de pedido o entrega; movimientos de caja según la fecha en que se cobraron o pagaron. No son el mismo importe.</p>
 <div class="grid">
 <div><label>Desde</label><input data-cloud="reportFrom" type="date"></div>
@@ -482,7 +482,7 @@ body.picker-open{overflow:hidden}
 <div data-cloud="reportSummary"></div>
 <div data-cloud="reportProducts" class="spaced"></div>
 </div>
-<div class="panel"><h2>Respaldo de Firebase</h2><p class="muted sub">Solo administración. Descarga los registros compartidos en un archivo JSON privado. No incluye contraseñas ni reemplaza el respaldo automático pendiente.</p>
+<div class="panel" data-live-panel="backup"><h2>Respaldo de Firebase</h2><p class="muted sub">Solo administración. Descarga los registros compartidos en un archivo JSON privado. No incluye contraseñas ni reemplaza el respaldo automático pendiente.</p>
 <div class="buttons"><button type="button" class="secondary" data-cloud-action="backup">Exportar datos de Firebase</button></div></div>
 </div></section>
 <section id="admin" hidden><h1>Administración</h1>
@@ -546,6 +546,7 @@ import {simulateRole,PERMISSIONS,ROLE_DEFAULTS} from './src/access-policy.mjs';
 import {normalizeDemoMember,effectiveDemoPermissions,validateDemoRoster} from './src/user-admin-draft.mjs';
 import {membershipApi} from './src/firebase-members.mjs';
 import {attachCloudWorkspace} from './src/cloud-workspace.mjs';
+import {LIVE_SALES_ENABLED,resolveScreen} from './src/release-mode.mjs';
 import {openReceiptPrint} from './src/cloud-receipts.mjs';
 import {demoOrderForReceipt} from './src/receipt-print-adapter.mjs';
 import {clientPurchaseReport,validBirthday,birthdayInDays,birthdayAlerts,birthdayWindowOffset,birthdayWindowClients} from './src/client-insights.mjs';
@@ -622,10 +623,42 @@ $('syncAuditRun').addEventListener('click',runSyncAudit);
 $('syncAuditExport').addEventListener('click',()=>{const audit=inspectLocalIntegrity(state);const payload={format:'gula2-diagnostic-report',version:1,generatedAt:new Date().toISOString(),summary:audit.summary,issues:audit.issues,note:'No contiene pedidos ni listas de clientes; las observaciones pueden incluir nombres o números de comandas. Guardar en privado.'};jsonDownload('gula2-diagnostico-'+new Date().toISOString().slice(0,10)+'.json',payload);$('syncAuditStatus').textContent='Diagnóstico exportado. Revisa Descargas o Archivos.'});
 
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function showOnlySection(id){const main=$('app').querySelector('main');if(!main)return;for(const node of main.children){if(node.tagName!=='SECTION'){node.hidden=true;node.style.display='none';continue}const active=node.id===id;node.hidden=!active;node.dataset.activeView=String(active);node.style.setProperty('display',active?'block':'none','important')}document.documentElement.dataset.activeModule=id}
+function showOnlySection(id){
+ const route=resolveScreen(id),main=$('app').querySelector('main');if(!main)return;
+ for(const node of main.children){
+  if(node.tagName!=='SECTION'){node.hidden=true;node.style.display='none';continue}
+  const active=node.id===route.section;
+  node.hidden=!active;node.dataset.activeView=String(active);
+  node.style.setProperty('display',active?'block':'none','important');
+ }
+ if(LIVE_SALES_ENABLED&&route.section==='cloud'){
+  for(const panel of $('cloudWorkspace').querySelectorAll('[data-live-panel]')){
+   const name=panel.dataset.livePanel;
+   // Estado permanece visible para avisar errores de conexión y operaciones pendientes.
+   const visible=name==='status'||(route.panel?name===route.panel:true);
+   panel.hidden=!visible;panel.style.display=visible?'':'none';
+  }
+ }
+ document.documentElement.dataset.activeModule=id;
+}
 function scrollModuleToStart(id){const reset=()=>{if(section!==id)return;document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo({top:0,left:0,behavior:'instant'});const main=$('app').querySelector('main');if(main&&main.scrollTop)main.scrollTop=0};reset();requestAnimationFrame(()=>{reset();requestAnimationFrame(reset)});setTimeout(reset,80)}
-function go(id){if(!menu.some(([key])=>key===id))return;if(id!=='new')closeProductPicker();if(id!=='new'&&editingIndex!==null)cancelEdit();section=id;showOnlySection(id);renderNav();render();showOnlySection(id);scrollModuleToStart(id)}
-function renderNav(){for(const id of ['desktopNav','mobileNav'])$(id).innerHTML=menu.map(([key,label])=>'<button type="button" data-page="'+key+'" class="'+(key===section?'on':'')+'">'+escapeHTML(label)+'</button>').join('')}
+function go(id){
+ if(!menu.some(([key])=>key===id)&&!(LIVE_SALES_ENABLED&&id==='inventory'))return;
+ if(!LIVE_SALES_ENABLED){
+  if(id!=='new')closeProductPicker();
+  if(id!=='new'&&editingIndex!==null)cancelEdit();
+ }
+ section=id;showOnlySection(id);renderNav();
+ if(!LIVE_SALES_ENABLED)render();
+ showOnlySection(id);scrollModuleToStart(id);
+}
+function renderNav(){
+ const links=LIVE_SALES_ENABLED?
+  [...menu.filter(([key])=>key!=='cloud'&&key!=='admin'),['inventory','Inventario'],['admin','Administración']]:menu;
+ for(const id of ['desktopNav','mobileNav'])
+  $(id).innerHTML=links.map(([key,label])=>
+   '<button type="button" data-page="'+key+'" class="'+(key===section?'on':'')+'">'+escapeHTML(label)+'</button>').join('');
+}
 for(const id of ['desktopNav','mobileNav'])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
 const baseCategories=[];
 function categoryNames(){const names=Array.isArray(state.categories)?state.categories:[];const used=state.products.map(p=>p.category||'').filter(Boolean);const values=[...baseCategories,...names,...used].filter(x=>typeof x==='string'&&x.trim());const out=[];for(const name of values)if(!out.some(n=>normalizeName(n)===normalizeName(name)))out.push(name.trim());return out}
@@ -1222,7 +1255,10 @@ function showAccessState(result,epoch){
  $('demoUserPanel').hidden=true;
  if(active){
   $('accessGateMessage').textContent='';
-  if(!alreadyActive){load(user.uid);loadAppearance();loadDemoUsers();loadBirthdayRange();renderTemplates();go('new');cloudWorkspace.start();}
+  if(!alreadyActive){
+   if(!LIVE_SALES_ENABLED){load(user.uid);loadDemoUsers();loadBirthdayRange();renderTemplates();}
+   loadAppearance();go('new');cloudWorkspace.start();
+  }
   if(result.membership.roleId==='principal_admin'&&!alreadyActive)refreshFirebaseStaff();
  }else{
   cloudWorkspace.stop();state=blank();staffRows=[];displayFirebaseStaff();
