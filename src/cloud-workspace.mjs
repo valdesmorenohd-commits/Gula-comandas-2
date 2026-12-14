@@ -46,6 +46,10 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
   if(!getUser()?.uid)return;
   localStorage.setItem(pendingKey(),JSON.stringify(Object.fromEntries(pending)));
  }
+ function invalidPendingAdjustment(kind,row){
+  if(kind!=='adjust')return false;
+  try{const reason=JSON.parse(row.payload)?.reason;const length=String(reason||'').trim().length;return length<4||length>200}catch{return false}
+ }
  function pendingNotice(){
   const unresolved=[...pending.keys()];
   const box=el(root,'pendingNotice');
@@ -397,12 +401,13 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
   const relevant=[...pending.entries()].filter(([kind])=>cloudKinds[kind]);
   if(!relevant.length){message('No hay pagos ni comandas pendientes de confirmar.','success');return}
   busy=true;
-  let confirmed=0,unconfirmed=0,unavailable=0;
+  let confirmed=0,unconfirmed=0,unavailable=0,rejected=0;
   try{
    for(const [kind,row] of relevant){
     try{
      const status=await sales.checkOperation(cloudKinds[kind],row.key);
      if(status.confirmed){pending.delete(kind);confirmed++}
+     else if(invalidPendingAdjustment(kind,row)){pending.delete(kind);rejected++}
      else unconfirmed++;
     }catch(error){unavailable++}
    }
@@ -411,6 +416,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
     ' no pudieron consultarse; no repitas esos cobros hasta recuperar la conexión.','error');
    else if(unconfirmed)message('Confirmadas: '+confirmed+'. Sin registrar: '+unconfirmed+
     '. Puedes reintentar con la misma solicitud, sin cambiar importes.','error');
+   else if(rejected)message('Ajuste inválido descartado tras consultar Firebase. Completa el motivo y registra nuevamente el ajuste.','success');
    else message('Operaciones verificadas: '+confirmed+' confirmadas. No se ha repetido ningún cobro.','success');
   }finally{busy=false}
  }
@@ -505,7 +511,12 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
   }else if(action==='adjust'){
    permission('inventory.adjust');
    const payload={productId:v(root,'inventoryProduct'),date:v(root,'inventoryDate'),delta:Number(v(root,'inventoryDelta')),
-     reason:v(root,'inventoryReason')};
+     reason:v(root,'inventoryReason').trim()};
+    const reasonInput=el(root,'inventoryReason');
+    const invalidReason=payload.reason.length<4||payload.reason.length>200;
+    reasonInput.setCustomValidity(invalidReason?'Motivo obligatorio de 4 a 200 caracteres':'');
+    if(invalidReason){reasonInput.reportValidity();throw Error('Motivo obligatorio de 4 a 200 caracteres')}
+    if(!payload.productId||!Number.isSafeInteger(payload.delta)||payload.delta===0||Math.abs(payload.delta)>100000)throw Error('Selecciona un producto y una cantidad válida distinta de cero');
    await once('adjust',payload,key=>sales.adjustInventory(payload.productId,payload.date,payload.delta,payload.reason,key));
   }else if(action==='cash'){
    permission('cash.manage');
@@ -605,6 +616,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
   }
  });
  root.addEventListener('input',e=>{
+  if(e.target.matches('[data-cloud="inventoryReason"]'))e.target.setCustomValidity('');
   if(e.target.matches('[data-cloud="search"]'))drawOrders();
   if(e.target.matches('[data-cloud="customer"]'))drawCustomerSuggestions();
   if(e.target.matches('[data-cloud="closeDay"],[data-cloud="openingCash"],[data-cloud="physicalCash"]')){
