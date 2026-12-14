@@ -61,8 +61,19 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
  function pendingNotice(){
   const unresolved=[...pending.keys()];
   const box=el(root,'pendingNotice');
-  if(box)box.textContent=unresolved.length?
+  if(!box)return;
+  box.textContent=unresolved.length?
    'Operación sin confirmar: '+unresolved.join(', ')+'. No cambies sus datos: revisa el historial o reintenta exactamente la misma solicitud.':'';
+  if(getAccess()?.membership?.roleId!=='principal_admin')return;
+  const labels={payment:'Pago',refund:'Devolución',reopenOrder:'Reapertura'};
+  for(const kind of unresolved.filter(k=>Object.hasOwn(labels,k))){
+   let data;try{data=JSON.parse(pending.get(kind).payload)}catch{continue}
+   const line=document.createElement('span');line.style.display='block';
+   line.textContent=labels[kind]+(data.amount!==undefined?' · '+clp(data.amount)+' · '+String(data.method||''):'')+' ';
+   const button=document.createElement('button');button.type='button';button.className='secondary';
+   button.dataset.cloudAction='discardPending:'+kind;button.textContent='Revisar y descartar '+labels[kind].toLowerCase();
+   line.append(button);box.append(line);
+  }
  }
  function message(txt,kind=''){
   const e=el(root,'message'); if(e){e.textContent=txt;e.className=kind==='error'?'error':kind==='success'?'success':'muted sub'}
@@ -404,6 +415,32 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
     data.pending.map(o=>'<div class="line"><span>'+safe(o.number||o.id)+' · '+safe(o.customer)+'</span><b>'+clp(o.balance)+'</b></div>').join('')+'</div>':
     '<p class="muted sub">No hay comandas pendientes de pago para esta fecha de entrega.</p>');
  }
+ async function discardPending(kind){
+  const actor=access();
+  if(actor.role!=='principal_admin')throw Error('Solo administración principal puede descartar solicitudes');
+  if(!['payment','refund','reopenOrder'].includes(kind))throw Error('Operación no admitida');
+  if(busy)throw Error('Otra operación está en curso');
+  const row=pending.get(kind);if(!row)throw Error('Ya no existe la solicitud pendiente');
+  const data=JSON.parse(row.payload);
+  busy=true;
+  try{
+   const status=await sales.checkOperation(cloudKinds[kind],row.key);
+   if(status.confirmed){pending.delete(kind);savePending();pendingNotice();message('Firebase confirma que la operación ya estaba registrada. No se repitió.','success');return}
+   const order=orders.find(o=>o.id===data.orderId);
+   if(!ordersReady||!order||order.status!=='canceled')throw Error('Esta recuperación solo está disponible para comandas anuladas y verificadas en el historial.');
+   const details=(order.number||order.id)+' · '+kind+(data.amount!==undefined?' · '+clp(data.amount)+' · '+String(data.method||''):'');
+   if(!window.confirm('Firebase no encontró el identificador de esta solicitud: '+details+'. Descarta solo si verificaste la comanda y la caja y no hay otra pestaña ejecutándola. Esto archiva la solicitud local, no revierte datos ni garantiza que una petición todavía en tránsito no llegue después. ¿Descartar sin reintentar?'))return;
+   const again=await sales.checkOperation(cloudKinds[kind],row.key);
+   if(again.confirmed){pending.delete(kind);savePending();pendingNotice();message('La operación ya estaba registrada. Revisa caja antes de continuar.','success');return}
+   if(getUser()?.uid!==actor.uid||pending.get(kind)?.key!==row.key)throw Error('Cambió la sesión o la solicitud; vuelve a comprobar');
+   const archiveKey=pendingKey()+'_discarded';
+   const archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+   archive.push({kind,...row,discardedAt:new Date().toISOString(),orderId:data.orderId});
+   localStorage.setItem(archiveKey,JSON.stringify(archive));
+   pending.delete(kind);savePending();pendingNotice();
+   message('Solicitud archivada localmente sin reenviarla. Verifica la caja y la comanda antes de registrar otra operación.','success');
+  }finally{busy=false}
+ }
  async function checkAllPending(){
   if(busy)throw Error('Otra operación está en curso');
   const relevant=[...pending.entries()].filter(([kind])=>cloudKinds[kind]);
@@ -452,6 +489,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
     (getAccess()?.membership?.roleId==='principal_admin'?' y '+data.cashEntries.length+' movimientos de caja':'')+'.','success');
    return;
   }
+  if(action.startsWith('discardPending:')){await discardPending(action.slice('discardPending:'.length));return}
   if(action==='checkPending'){
    await checkAllPending();return;
   }
