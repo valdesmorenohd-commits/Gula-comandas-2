@@ -65,7 +65,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
   box.textContent=unresolved.length?
    'Operación sin confirmar: '+unresolved.join(', ')+'. No cambies sus datos: revisa el historial o reintenta exactamente la misma solicitud.':'';
   if(getAccess()?.membership?.roleId!=='principal_admin')return;
-  const labels={payment:'Pago',refund:'Devolución',reopenOrder:'Reapertura'};
+  const labels={payment:'Pago',refund:'Devolución',reopenOrder:'Reapertura',cash:'Movimiento de caja'};
   for(const kind of unresolved.filter(k=>Object.hasOwn(labels,k))){
    let data;try{data=JSON.parse(pending.get(kind).payload)}catch{continue}
    const line=document.createElement('span');line.style.display='block';
@@ -119,6 +119,9 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
    return result;
   }catch(error){
    // Release only a fresh request with an explicit server rejection; retain uncertain retries.
+   if(kind==='cash'&&!existing&&error?.code==='functions/failed-precondition'&&error.message==='La caja de hoy está cerrada'){
+    pending.delete(kind);savePending();pendingNotice();message(error.message,'error');throw error;
+   }
    if(kind==='refund'&&!existing&&error?.code==='functions/failed-precondition'&&
     ['La devolución supera el importe pendiente','Primero debe anularse la comanda'].includes(error.message)){
     pending.delete(kind);savePending();pendingNotice();
@@ -426,7 +429,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
  async function discardPending(kind){
   const actor=access();
   if(actor.role!=='principal_admin')throw Error('Solo administración principal puede descartar solicitudes');
-  if(!['payment','refund','reopenOrder'].includes(kind))throw Error('Operación no admitida');
+  if(!['payment','refund','reopenOrder','cash'].includes(kind))throw Error('Operación no admitida');
   if(busy)throw Error('Otra operación está en curso');
   const row=pending.get(kind);if(!row)throw Error('Ya no existe la solicitud pendiente');
   const data=JSON.parse(row.payload);
@@ -435,8 +438,8 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
    const status=await sales.checkOperation(cloudKinds[kind],row.key);
    if(status.confirmed){pending.delete(kind);savePending();pendingNotice();message('Firebase confirma que la operación ya estaba registrada. No se repitió.','success');return}
    const order=orders.find(o=>o.id===data.orderId);
-   if(!ordersReady||!order||order.status!=='canceled')throw Error('Esta recuperación solo está disponible para comandas anuladas y verificadas en el historial.');
-   const details=(order.number||order.id)+' · '+kind+(data.amount!==undefined?' · '+clp(data.amount)+' · '+String(data.method||''):'');
+   if(kind!=='cash'&&(!ordersReady||!order||order.status!=='canceled'))throw Error('Esta recuperación solo está disponible para comandas anuladas y verificadas en el historial.');
+   const details=(kind==='cash'?String(data.note||data.category||'Movimiento de caja'):order.number||order.id)+' · '+kind+(data.amount!==undefined?' · '+clp(data.amount)+' · '+String(data.method||''):'');
    if(!window.confirm('Firebase no encontró el identificador de esta solicitud: '+details+'. Descarta solo si verificaste la comanda y la caja y no hay otra pestaña ejecutándola. Esto archiva la solicitud local, no revierte datos ni garantiza que una petición todavía en tránsito no llegue después. ¿Descartar sin reintentar?'))return;
    const again=await sales.checkOperation(cloudKinds[kind],row.key);
    if(again.confirmed){pending.delete(kind);savePending();pendingNotice();message('La operación ya estaba registrada. Revisa caja antes de continuar.','success');return}
@@ -591,6 +594,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
    await once('adjust',payload,key=>sales.adjustInventory(payload.productId,payload.date,payload.delta,payload.reason,key));
   }else if(action==='cash'){
    permission('cash.manage');
+   if(pending.has('cash'))throw Error('Revisa el movimiento anterior sin confirmación. No lo reenvíes: podría registrarse en otro día.');
    const payload={direction:v(root,'cashDirection'),category:v(root,'cashCategory'),note:v(root,'cashNote'),
     amount:parseAmount('cashAmount'),method:v(root,'cashMethod')};
    await once('cash',payload,key=>sales.recordCashMovement(payload,key));
