@@ -118,6 +118,12 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
    message('Operación confirmada en Firebase.','success');
    return result;
   }catch(error){
+   // Release only a fresh request with an explicit server rejection; retain uncertain retries.
+   if(kind==='refund'&&!existing&&error?.code==='functions/failed-precondition'&&
+    ['La devolución supera el importe pendiente','Primero debe anularse la comanda'].includes(error.message)){
+    pending.delete(kind);savePending();pendingNotice();
+    message(error.message,'error');throw error;
+   }
    message('Operación sin confirmar: '+(error.message||error.code||error)+
     '. Conservamos su identificador para evitar duplicarla.','error');
    pendingNotice();
@@ -553,6 +559,17 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
    if(!selectedOrder)throw Error('Selecciona una comanda');
    permission('refunds.record');
    const payload={orderId:selectedOrder,amount:parseAmount('refundAmount'),method:v(root,'refundMethod')};
+   // Preserve the original key and reconciliation path for unconfirmed requests.
+   if(!pending.has('refund')){
+    const order=orders.find(o=>o.id===selectedOrder);
+    if(!ordersReady||!order)throw Error('Actualiza los datos de la comanda antes de devolver dinero');
+    if(order.status!=='canceled')throw Error('Primero debe anularse la comanda');
+    const paid=Number(order.paidTotal??0),refunded=Number(order.refundedTotal??0);
+    if(!Number.isSafeInteger(paid)||!Number.isSafeInteger(refunded)||refunded<0||paid<refunded)throw Error('Importes de devolución inconsistentes');
+    const available=paid-refunded;
+    if(available===0)throw Error('Ya se devolvió la totalidad del dinero. No quedan devoluciones disponibles.');
+    if(payload.amount>available)throw Error('La devolución supera el saldo disponible de '+clp(available));
+   }
    await once('refund',payload,key=>sales.recordRefund(payload.orderId,payload.amount,payload.method,key));
   }else if(action==='adjust'){
    permission('inventory.adjust');
