@@ -350,9 +350,9 @@ body.picker-open{overflow:hidden}
 </style></head>
 <body>
 <header><div class="top"><div class="brand-head"><img id="headerLogo" alt="Logo de Gula" hidden><div><strong id="headerBrandName">GULA</strong><small>Comandas 2.0 · Pruebas</small></div></div><button id="signout" hidden>Cerrar sesión</button></div></header>
-<div class="notice">DEMO LOCAL · Sin sincronización · No registrar ventas reales</div>
-<div id="auth" class="panel"><h1>Acceso</h1><p class="muted">Ingresa con tu usuario de Firebase del proyecto de pruebas.</p><form id="login"><label for="email">Correo electrónico</label><input id="email" autocomplete="username" type="email" required><label class="spaced" for="pwd">Contraseña</label><input id="pwd" type="password" autocomplete="current-password" required><button id="loginbtn" class="primary spaced" type="submit">Ingresar</button><p id="loginerror" class="error" role="alert"></p></form><p class="muted sub">La autenticación es real; las operaciones de esta demostración son locales.</p></div>
-<div id="accessGate" class="panel" hidden role="status"><h2 id="accessGateTitle">Verificando acceso</h2><p id="accessGateMessage" class="muted">Comprobando tu autorización en Firebase…</p><p class="muted sub">Los pedidos y datos de esta demostración siguen siendo locales. La administración de membresías requiere configurar Firestore primero.</p></div>
+<div class="notice">ENTORNO DE PRUEBAS · Datos compartidos en Firebase · No registrar ventas reales</div>
+<div id="auth" class="panel"><h1>Acceso</h1><p class="muted">Ingresa con tu usuario de Firebase del proyecto de pruebas.</p><form id="login"><label for="email">Correo electrónico</label><input id="email" autocomplete="username" type="email" required><label class="spaced" for="pwd">Contraseña</label><input id="pwd" type="password" autocomplete="current-password" required><button id="loginbtn" class="primary spaced" type="submit">Ingresar</button><p id="loginerror" class="error" role="alert"></p></form><p class="muted sub">Los módulos operativos utilizan Firebase de pruebas.</p></div>
+<div id="accessGate" class="panel" hidden role="status"><h2 id="accessGateTitle">Verificando acceso</h2><p id="accessGateMessage" class="muted">Comprobando tu autorización en Firebase…</p><p class="muted sub">El acceso a los datos compartidos requiere una membresía activa.</p></div>
 <div id="app" hidden>
 <nav id="desktopNav"></nav>
 <main>
@@ -389,8 +389,8 @@ body.picker-open{overflow:hidden}
 
 <div class="panel"><h2 id="rDetailHeading">Detalle de comandas</h2><div id="reportDetails"></div></div><div class="panel"><h2>Movimientos de Caja del período</h2><p class="muted sub">Este cuadro usa la fecha real de cada movimiento y el período seleccionado arriba. Las demás búsquedas corresponden a comandas.</p><div id="reportCashDetail" class="spaced"></div></div>
 </section>
-<section id="cloud" hidden><h1>Ventas compartidas · Firebase</h1>
-<p class="muted sub">Módulo en preparación. Solo se habilitará para ventas después de desplegar y comprobar Cloud Functions, reglas y respaldos. No modifica las comandas locales.</p>
+<section id="cloud" hidden><h1>Gula Comandas</h1>
+<p class="muted sub">Entorno compartido de pruebas. No modifica ni migra las comandas de demostración.</p>
 <div id="cloudWorkspace">
 <div class="panel" data-live-panel="status"><h2>Estado</h2><p data-cloud="message" class="muted sub" role="status">Esperando acceso autorizado.</p><p data-cloud="pendingNotice" class="sub" role="alert"></p><div class="buttons"><button type="button" class="secondary" data-cloud-action="checkPending">Comprobar operaciones pendientes</button></div></div>
 <div class="panel" data-live-panel="new"><h2>Nueva Comanda compartida</h2>
@@ -547,6 +547,9 @@ import {normalizeDemoMember,effectiveDemoPermissions,validateDemoRoster} from '.
 import {membershipApi} from './src/firebase-members.mjs';
 import {attachCloudWorkspace} from './src/cloud-workspace.mjs';
 import {LIVE_SALES_ENABLED,resolveScreen} from './src/release-mode.mjs';
+// Interfaz unificada para el proyecto de pruebas; no autoriza ventas reales.
+const SHARED_TEST_UI=true;
+const SHARED_UI=LIVE_SALES_ENABLED||SHARED_TEST_UI;
 import {openReceiptPrint} from './src/cloud-receipts.mjs';
 import {demoOrderForReceipt} from './src/receipt-print-adapter.mjs';
 import {clientPurchaseReport,validBirthday,birthdayInDays,birthdayAlerts,birthdayWindowOffset,birthdayWindowClients} from './src/client-insights.mjs';
@@ -624,14 +627,14 @@ $('syncAuditExport').addEventListener('click',()=>{const audit=inspectLocalInteg
 
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showOnlySection(id){
- const route=resolveScreen(id),main=$('app').querySelector('main');if(!main)return;
+ const route=SHARED_UI&&id==='backup'?{section:'cloud',panel:'backup'}:resolveScreen(id,{live:SHARED_UI}),main=$('app').querySelector('main');if(!main)return;
  for(const node of main.children){
   if(node.tagName!=='SECTION'){node.hidden=true;node.style.display='none';continue}
   const active=node.id===route.section;
   node.hidden=!active;node.dataset.activeView=String(active);
   node.style.setProperty('display',active?'block':'none','important');
  }
- if(LIVE_SALES_ENABLED&&route.section==='cloud'){
+ if(SHARED_UI&&route.section==='cloud'){
   for(const panel of $('cloudWorkspace').querySelectorAll('[data-live-panel]')){
    const name=panel.dataset.livePanel;
    // Estado permanece visible para avisar errores de conexión y operaciones pendientes.
@@ -643,18 +646,18 @@ function showOnlySection(id){
 }
 function scrollModuleToStart(id){const reset=()=>{if(section!==id)return;document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo({top:0,left:0,behavior:'instant'});const main=$('app').querySelector('main');if(main&&main.scrollTop)main.scrollTop=0};reset();requestAnimationFrame(()=>{reset();requestAnimationFrame(reset)});setTimeout(reset,80)}
 function go(id){
- if(!menu.some(([key])=>key===id)&&!(LIVE_SALES_ENABLED&&id==='inventory'))return;
- if(!LIVE_SALES_ENABLED){
+ if(!menu.some(([key])=>key===id)&&!(SHARED_UI&&['inventory','backup'].includes(id)))return;
+ if(!SHARED_UI){
   if(id!=='new')closeProductPicker();
   if(id!=='new'&&editingIndex!==null)cancelEdit();
  }
  section=id;showOnlySection(id);renderNav();
- if(!LIVE_SALES_ENABLED)render();
+ if(!SHARED_UI)render();
  showOnlySection(id);scrollModuleToStart(id);
 }
 function renderNav(){
- const links=LIVE_SALES_ENABLED?
-  [...menu.filter(([key])=>key!=='cloud'&&key!=='admin'),['inventory','Inventario'],['admin','Administración']]:menu;
+ const links=SHARED_UI?
+  [...menu.filter(([key])=>key!=='cloud'&&key!=='admin'),['inventory','Inventario'],['backup','Respaldos'],['admin','Administración']]:menu;
  for(const id of ['desktopNav','mobileNav'])
   $(id).innerHTML=links.map(([key,label])=>
    '<button type="button" data-page="'+key+'" class="'+(key===section?'on':'')+'">'+escapeHTML(label)+'</button>').join('');
@@ -1256,7 +1259,7 @@ function showAccessState(result,epoch){
  if(active){
   $('accessGateMessage').textContent='';
   if(!alreadyActive){
-   if(!LIVE_SALES_ENABLED){load(user.uid);loadDemoUsers();loadBirthdayRange();renderTemplates();}
+   if(!SHARED_UI){load(user.uid);loadDemoUsers();loadBirthdayRange();renderTemplates();}
    loadAppearance();go('new');cloudWorkspace.start();
   }
   if(result.membership.roleId==='principal_admin'&&!alreadyActive)refreshFirebaseStaff();
