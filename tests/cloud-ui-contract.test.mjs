@@ -148,3 +148,16 @@ test('se imprime solo una comanda de 58 mm desde Historial, sin impresión autom
  assert.match(workspace,/data-cloud-print/);
  assert.doesNotMatch(workspace,/data-cloud-kitchen/);
 });
+
+
+test('devoluciones nuevas validan el saldo antes de crear una solicitud y conservan reintentos inciertos',()=>{
+ const branch=workspace.slice(workspace.indexOf("}else if(action==='refund')"),workspace.indexOf("}else if(action==='adjust')"));
+ assert.match(branch,/if\(!pending\.has\('refund'\)\)/);
+ assert.match(branch,/const available=paid-refunded/);
+ assert.match(branch,/available===0/);
+ assert.match(branch,/payload\.amount>available/);
+ assert.ok(branch.indexOf('payload.amount>available')<branch.indexOf("await once('refund'"));
+ assert.match(workspace,/kind==='refund'&&!existing&&error\?\.code==='functions\/failed-precondition'/);
+ const functions=readFileSync(new URL('../functions/index.mjs',import.meta.url),'utf8');
+ assert.match(functions,/message==='La devolución supera el importe pendiente'\)throw new HttpsError\('failed-precondition',message\)/);
+});
