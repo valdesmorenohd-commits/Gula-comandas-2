@@ -539,6 +539,23 @@ body.picker-open{overflow:hidden}
 <hr class="spaced"><h2>Datos de demostración de este navegador</h2><p class="muted">Borrar estos datos NO afecta Firebase ni el sistema anterior. Esta operación tampoco borra los archivos de respaldo que hayas descargado.</p><button class="danger" id="clearDemo">Borrar datos de demostración</button></div></section>
 </main><div class="mobile-nav" id="mobileNav"></div><div id="productPickerOverlay" class="product-picker-overlay" hidden><div class="product-picker-backdrop" data-dismiss-picker="true"></div><div class="product-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" tabindex="-1"><div class="line"><h2 id="pickerTitle">Producto</h2><button id="pickerClose" class="secondary" type="button" aria-label="Cerrar">✕</button></div><p id="pickerCategory" class="muted sub"></p><div id="pickerPhoto"></div><p id="pickerBasePrice" class="sub"></p><div id="pickerChoiceWrap" hidden><label for="pickerChoice">Opción</label><select id="pickerChoice"></select></div><label class="spaced" for="pickerQuantity">Cantidad</label><div class="picker-quantity"><button id="pickerMinus" type="button" class="secondary" aria-label="Restar uno">−</button><input id="pickerQuantity" type="number" inputmode="numeric" min="0" max="99" step="1" value="1" aria-label="Cantidad del producto"><button id="pickerPlus" type="button" class="secondary" aria-label="Sumar uno">+</button></div><p id="pickerStock" class="muted sub"></p><p class="picker-subtotal"><span>Subtotal</span><strong id="pickerSubtotal">$0</strong></p><p id="pickerError" class="error" role="alert"></p><div class="buttons"><button id="pickerSave" type="button" class="primary">Confirmar cantidad</button><button id="pickerCancel" type="button" class="secondary">Cancelar</button></div></div></div>
 </div>
+<script>
+(function(){
+ var form=document.getElementById('login'),status=document.getElementById('loginerror');
+ var ready=false,failed=false;
+ function show(text){if(!ready){failed=true;status.textContent=text;}}
+ form.addEventListener('submit',function(e){if(!ready){e.preventDefault();show('El sistema de acceso todavía no ha cargado. Recarga la página.');}});
+ window.addEventListener('error',function(e){
+  if(ready)return;
+  var target=e.target, file=e.filename||(target&&target.src)||'';
+  var name=file.split('/').pop().split('?')[0];
+  show('Error al iniciar la aplicación'+(name?' ('+name+')':'')+'. '+(e.message||'No se pudo cargar un módulo.'));
+ },true);
+ window.addEventListener('unhandledrejection',function(e){if(!ready)show('Error de inicio: '+((e.reason&&e.reason.code)||'No se pudo inicializar Firebase')+'.');});
+ window.gulaLoginReady=function(){ready=true;status.textContent='';};
+ setTimeout(function(){if(!ready&&!failed)show('El sistema de acceso no terminó de cargar. Revisa la conexión y recarga la página.');},15000);
+})();
+</script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -1134,7 +1151,8 @@ persist();cancelEdit();go('history');$('historyFeedback').textContent=(old?'Coma
 $('addClient').addEventListener('click',()=>{const name=$('clientName').value.trim(),phone=$('clientPhone').value.trim(),email=$('clientEmail').value.trim(),address=$('clientAddress').value.trim(),notes=$('clientNotes').value.trim(),birthday=$('clientBirthday').value,msg=$('clientFormMessage');msg.className='error';if(!name){msg.textContent='Debes indicar el nombre.';return}if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent='Revisa el correo ingresado.';return}if(birthday&&!validBirthday(birthday)){msg.textContent='Revisa la fecha de nacimiento.';return}if(editingClientId){const c=state.clients.find(c=>c.id===editingClientId);if(!c)return;Object.assign(c,{name,phone,email,address,notes,birthday});persist();viewingClientId=c.id;resetClientEditor();renderClients();$('clientDetail').scrollIntoView({behavior:'smooth',block:'start'});return}const c={id:crypto.randomUUID(),name,phone,email,address,notes,birthday,createdAt:new Date().toISOString()};state.clients.push(c);persist();viewingClientId=c.id;resetClientEditor();renderClients();$('clientDetail').scrollIntoView({behavior:'smooth',block:'start'})});
 $('addProduct').addEventListener('click',()=>{const name=$('pName').value.trim(),price=Number($('pPrice').value),category=$('pCategory').value.trim();if(!name||!Number.isSafeInteger(price)||price<0||price>10000000)return alert('Ingresa un nombre y un precio válido.');state.products.push({id:'d'+Date.now(),name,price,stock:0,category,options:[],photo:null,cost:null});$('pName').value='';$('pPrice').value='';$('pCategory').value='';persist();render()});
 $('clearDemo').addEventListener('click',()=>{if(confirm('¿Borrar SOLO los datos locales de demostración de este navegador?')){state=blank();persist();render();go('new')}});
-$('login').addEventListener('submit',async e=>{e.preventDefault();$('loginbtn').disabled=true;$('loginerror').textContent='';try{await signInWithEmailAndPassword(auth,$('email').value,$('pwd').value);$('pwd').value=''}catch(err){$('loginerror').textContent='No fue posible ingresar ('+err.code+'). Revisa correo y contraseña.'}finally{$('loginbtn').disabled=false}});
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('loginbtn').disabled=true;$('loginerror').textContent='Conectando con Firebase…';try{await signInWithEmailAndPassword(auth,$('email').value,$('pwd').value);$('pwd').value=''}catch(err){$('loginerror').textContent='No fue posible ingresar ('+err.code+'). Revisa correo y contraseña.'}finally{$('loginbtn').disabled=false}});
+window.gulaLoginReady();
 $('signout').addEventListener('click',()=>signOut(auth));
 // Nunca autorizar a partir de datos guardados en el navegador.
 let accessState=null,stopMembership=()=>{},authEpoch=0,staffRows=[],editingStaffUid=null;
