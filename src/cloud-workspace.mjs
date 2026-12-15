@@ -2,7 +2,7 @@
 // No sustituye los datos locales ni se activa en la versión publicada.
 import {sharedSales} from './cloud-sales.mjs';
 import {sharedMasterData} from './cloud-master-data.mjs';
-import {openReceiptPrint} from './cloud-receipts.mjs';
+import {openReceiptPrint,openCashReceiptPrint} from './cloud-receipts.mjs';
 import {downloadSharedBackup} from './cloud-backup.mjs';
 import {buildSharedReport} from './cloud-reports.mjs';
 import {loadSharedReportPeriod} from './cloud-report-loader.mjs';
@@ -22,7 +22,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
  let products=[],orders=[],clients=[],inventory=[],cash=[],stops=[];
  let active=false,busy=false,selectedOrder=null,selectedProduct=null,cart=[];
  let selectedCategory='all';
- let cashPreviewSignature=null;
+ let cashPreviewSignature=null,cashPrintData=null;
  let ordersReady=false,cashReady=false,reportData=null,reportEpoch=0,lastCompleteReport=null,lastReportFilters=null;
  const pending=new Map();
  const cloudKinds={new:'createSaleOrder',editOrder:'editSaleOrder',payment:'recordSalePayment',
@@ -378,7 +378,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
  }
  function stop(){
   stops.forEach(f=>{try{f()}catch{}});stops=[];active=false;busy=false;
-  selectedOrder=null;selectedProduct=null;pending.clear();cashPreviewSignature=null;
+  selectedOrder=null;selectedProduct=null;pending.clear();cashPreviewSignature=null;cashPrintData=null;
   products=[];orders=[];clients=[];inventory=[];cash=[];ordersReady=false;cashReady=false;reportData=null;lastCompleteReport=null;reportEpoch++;cart=[];renderCart();
  }
  function parseAmount(id){
@@ -391,10 +391,11 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
  }
  function showCashPreview(data){
   const box=el(root,'closePreview');
+  cashPrintData=data.closed?data:{...data,physicalCash:v(root,'physicalCash')===''?null:Number(v(root,'physicalCash')),difference:v(root,'physicalCash')===''?null:Number(v(root,'physicalCash'))-Number(data.totals.expectedCash)};
   if(data.closed){
    cashPreviewSignature=null;
    box.innerHTML='<p><strong>Esta caja ya está cerrada.</strong></p>'+
-    '<p>Fecha: '+safe(dayCL(data.day))+' · Cierre registrado. No puedes volver a cerrarla.</p>';
+    '<p>Fecha: '+safe(dayCL(data.day))+' · Cierre registrado. No puedes volver a cerrarla.</p><button type="button" class="secondary" data-cloud-action="printCash">Imprimir cierre de caja</button>';
    return;
   }
   cashPreviewSignature=cashReviewSignature();
@@ -419,7 +420,8 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
    ' · Saldo pendiente '+clp(data.pendingAmount)+'</p>'+
    (data.pending?.length?'<div class="spaced"><strong>Revisa estas comandas antes de cerrar:</strong>'+
     data.pending.map(o=>'<div class="line"><span>'+safe(o.number||o.id)+' · '+safe(o.customer)+'</span><b>'+clp(o.balance)+'</b></div>').join('')+'</div>':
-    '<p class="muted sub">No hay comandas pendientes de pago para esta fecha de entrega.</p>');
+    '<p class="muted sub">No hay comandas pendientes de pago para esta fecha de entrega.</p>')+
+   '<button type="button" class="secondary" data-cloud-action="printCash">Imprimir arqueo</button>';
  }
  async function discardPending(kind){
   const actor=access();
@@ -474,6 +476,12 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
  async function perform(action){
   if(!active)throw Error('El módulo compartido aún no está conectado');
   const u=permission();
+  if(action==='printCash'){
+   permission('cash.close');
+   if(!cashPrintData||cashPrintData.day!==v(root,'closeDay')||(!cashPrintData.closed&&cashPreviewSignature!==cashReviewSignature()))throw Error('Revisa caja antes de imprimir');
+   openCashReceiptPrint(cashPrintData,{actor:getUser()?.email||u.uid,widthMm:58});
+   return;
+  }
   if(action==='exportReport'){
    if(!lastCompleteReport||lastReportFilters!==JSON.stringify(reportFilters()))
     throw Error('Los filtros del informe han cambiado. Consulta de nuevo el período antes de exportar');
@@ -616,7 +624,9 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
    const data={day:v(root,'closeDay'),openingCash:Number(v(root,'openingCash')),
     physicalCash:v(root,'physicalCash')===''?null:Number(v(root,'physicalCash')),
     pendingReviewed:el(root,'pendingReviewed').checked};
-   await once('close',data,key=>sales.closeCashDay(data,key));
+   const result=await once('close',data,key=>sales.closeCashDay(data,key));
+   if(result?.totals)showCashPreview({...result,closed:true});
+   else showCashPreview(await sales.previewCashDay(data.day,data.openingCash));
    cashPreviewSignature=null;
   }
  }
@@ -690,7 +700,7 @@ export function attachCloudWorkspace(root,firebaseApp,getUser,getAccess){
   if(e.target.matches('[data-cloud="search"]'))drawOrders();
   if(e.target.matches('[data-cloud="customer"]'))drawCustomerSuggestions();
   if(e.target.matches('[data-cloud="closeDay"],[data-cloud="openingCash"],[data-cloud="physicalCash"]')){
-   cashPreviewSignature=null;
+   cashPreviewSignature=null;cashPrintData=null;
    el(root,'closePreview').textContent='Los datos han cambiado. Pulsa Revisar caja antes de confirmar.';
    el(root,'pendingReviewed').checked=false;
   }
