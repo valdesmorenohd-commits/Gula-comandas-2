@@ -70,7 +70,9 @@ export function receiptHtml(order,{type='customer',brand='GULA',widthMm=58}={}){
  </body></html>`;
 }
 export function openReceiptPrint(order,opts={}){
- const html=receiptHtml(order,opts);
+ return openPrintHtml(receiptHtml(order,opts));
+}
+function openPrintHtml(html){
  const target=window.open('','_blank');
  if(!target)throw Error('Permite ventanas emergentes para imprimir');
  // Safari/iOS puede bloquear la impresión automática. La vista incluye un
@@ -83,4 +85,23 @@ export function openReceiptPrint(order,opts={}){
  target.focus();
  // Impresión mediante navegador/AirPrint. No controlar impresoras sin integración.
  return target;
+}
+
+export function cashReceiptHtml(data,{actor='',widthMm=58}={}){
+ if(!data?.day||!data.totals)throw Error('Revisa caja antes de imprimir');
+ if(![58,80].includes(widthMm))throw Error('Ancho de papel inválido');
+ const t=data.totals,s=data.salesSummary;
+ const row=(label,value)=>'<div class="row"><span>'+escapeHtml(label)+'</span><b>'+escapeHtml(value)+'</b></div>';
+ const money=(label,value)=>row(label,value==null?'No indicado':clp(value));
+ const title=data.closed?'CIERRE DE CAJA':'ARQUEO DE CAJA';
+ return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GULA · ${title}</title><style>
+ @page{size:${widthMm}mm auto;margin:0}*{box-sizing:border-box}body{width:${widthMm}mm;margin:0;padding:3mm 2.5mm;font:12px/1.35 Arial,sans-serif;color:#000;background:#fff}.brand,h2{text-align:center;margin:2mm 0}.brand{font-size:22px;font-weight:900}h2{font-size:14px}.row{display:flex;justify-content:space-between;gap:2mm;margin:1mm 0;overflow-wrap:anywhere}.row b{text-align:right;flex-shrink:0}hr{border:0;border-top:1px dashed #000;margin:3mm 0}p{overflow-wrap:anywhere}button{padding:10px;width:100%}@media print{button{display:none}}@media screen{body{margin:auto;border:1px solid #ddd}}</style></head><body>
+ <button id="gulaPrintNow">Imprimir / Guardar PDF</button><div class="brand">GULA</div><h2>${title}</h2>
+ <p>Fecha: ${escapeHtml(dateCL(data.day))}<br>Responsable: ${escapeHtml(data.closedBy||actor||'No disponible')}<br>Impresión: ${escapeHtml(new Date().toLocaleString('es-CL',{timeZone:'America/Santiago'}))}</p>
+ <hr>${money('Saldo inicial',data.openingCash??(t.expectedCash-t.cashNet))}${money('Ingresos efectivo',t.cashIn)}${money('Salidas efectivo',t.cashOut)}${money('Efectivo esperado',t.expectedCash)}${money('Efectivo contado',data.physicalCash)}${money('Diferencia',data.difference)}${money('Entradas transferencia',t.tefIn)}${money('Salidas transferencia',t.tefOut)}${money('Transferencia neta',t.tefNet)}${row('Movimientos',data.movementCount??0)}${row('Comandas pendientes',data.pendingCount??0)}${money('Saldo pendiente',data.pendingAmount)}
+ <hr>${s?'<b>Ventas por fecha de entrega</b>'+row('Comandas vigentes',s.orderCount)+row('Anuladas',s.canceled)+row('Unidades',s.units)+money('Ventas',s.sales)+money('Cobros del día',s.payments)+money('Devoluciones del día',s.refunds)+money('Egresos',s.expenses)+money('Retiros',s.withdrawals)+'<hr><b>Productos y unidades</b>'+s.products.map(p=>row(p.units+' × '+p.name,clp(p.total))).join(''):'Detalle de ventas no guardado en este cierre anterior.'}
+ <hr><p>${data.closed?'Cierre registrado · copia informativa':'Arqueo informativo · no cierra caja'}</p></body></html>`;
+}
+export function openCashReceiptPrint(data,opts={}){
+ return openPrintHtml(cashReceiptHtml(data,opts));
 }
