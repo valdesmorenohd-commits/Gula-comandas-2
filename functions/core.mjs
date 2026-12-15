@@ -450,7 +450,29 @@ async function cashDaySnapshot(tx,day,openingCash){
  }).map(doc=>({id:doc.id,number:doc.data().number,customer:doc.data().customer,
   balance:Number(doc.data().balance)}));
  const totals=summarizeCashRows(movements,openingCash);
- return {day,totals,movementCount:movements.length,pendingCount:pending.length,
+ const products=new Map();
+ let sales=0,units=0,orderCount=0,canceled=0;
+ for(const doc of ordersSnapshot.docs){
+  const o=doc.data();
+  if(o.status==='canceled'){canceled++;continue}
+  orderCount++;sales+=Number(o.total||0);
+  for(const item of o.items||[]){
+   const name=String(item.name||'Producto')+(item.option?' · '+item.option:'');
+   const key=JSON.stringify([item.productId||'',name]);
+   const row=products.get(key)||{name,units:0,total:0};
+   row.units+=Number(item.quantity||0);row.total+=Number(item.quantity||0)*Number(item.price||0);
+   units+=Number(item.quantity||0);products.set(key,row);
+  }
+ }
+ const breakdown={payments:0,refunds:0,expenses:0,withdrawals:0};
+ for(const m of movements){
+  if(m.kind==='payment'&&m.direction==='in')breakdown.payments+=Number(m.amount);
+  if(m.kind==='refund'&&m.direction==='out')breakdown.refunds+=Number(m.amount);
+  if(m.kind==='manual'&&m.direction==='out')
+   breakdown[String(m.category||'').toLowerCase().includes('retiro')?'withdrawals':'expenses']+=Number(m.amount);
+ }
+ const salesSummary={dateType:'delivery',sales,units,orderCount,canceled,products:[...products.values()].sort((a,b)=>a.name.localeCompare(b.name,'es')),...breakdown};
+ return {day,totals,salesSummary,movementCount:movements.length,pendingCount:pending.length,
    pendingAmount:pending.reduce((sum,o)=>sum+o.balance,0),pending};
 }
 async function previewCashDay(uid,data){
@@ -478,7 +500,7 @@ async function closeCashDay(uid,data){
   const snapshot=await cashDaySnapshot(tx,day,openingCash);
   if(snapshot.pendingCount>0&&!pendingReviewed)
    throw Error('Debes revisar las comandas pendientes antes de cerrar caja');
-  const result={day,openingCash,physicalCash,...snapshot,
+  const result={day,openingCash,physicalCash,...snapshot,closedBy:uid,
    difference:physicalCash===null?null:physicalCash-snapshot.totals.expectedCash};
   tx.set(closureRef,{...result,closedBy:uid,closedAt:FieldValue.serverTimestamp(),schemaVersion:1});
   tx.set(opRef,{uid,kind:'closeCashDay',payloadFingerprint:payloadFingerprint(data),result,createdAt:FieldValue.serverTimestamp()});
