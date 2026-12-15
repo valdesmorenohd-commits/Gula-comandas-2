@@ -12,6 +12,8 @@ const wrap=(method)=>onCall({region:'southamerica-west1',maxInstances:5},async r
  catch(e){
   const message=String(e?.message||'No se pudo completar la operación').slice(0,220);
   if(/acceso|permiso|perfil/i.test(message))throw new HttpsError('permission-denied',message);
+  // Explicit business-rule rejection: the refund transaction has not committed.
+  if(message==='La devolución supera el importe pendiente')throw new HttpsError('failed-precondition',message);
   if(/inválid|incorrect|requiere|agotad|insuficiente|saldo|stock|comanda|producto|monto|pedido|ya no|no hay/i.test(message))
    throw new HttpsError('failed-precondition',message);
   console.error('Operación fallida',message);
