@@ -328,12 +328,31 @@ body.picker-open{overflow:hidden}
 #cash .cash-main-filters input[type=date]{max-width:100%;min-width:0}
 @media(max-width:700px){#cash .cash-main-filters{grid-template-columns:minmax(0,1fr)}}
 .date-format-help{display:block;margin:5px 0 0;font-size:12px;line-height:1.2}
+
+/* Estado de pago del historial compartido, legible y sin depender solo del color */
+.cloud-order-card{border-left:5px solid #a7b3ad}
+.cloud-order-pending{border-left-color:#a52d37}
+.cloud-order-partial{border-left-color:#a36c16}
+.cloud-order-paid{border-left-color:#24734a}
+.cloud-order-void{border-left-color:#777}
+.cloud-payment-state{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:750}
+.cloud-payment-pending{background:#fbe8e9;color:#86202a}
+.cloud-payment-partial{background:#fff0d2;color:#794b00}
+.cloud-payment-paid{background:#e2f4e7;color:#185b36}
+.cloud-payment-void{background:#ebebeb;color:#505050}
+
+.cloud-product-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:9px;margin:10px 0}
+.cloud-product-card{display:flex;flex-direction:column;gap:6px;align-items:stretch;border:1px solid #cdd9ce;border-radius:12px;background:#fff;padding:9px;text-align:left;color:inherit}
+.cloud-product-card[aria-pressed="true"]{outline:3px solid #39684b}
+.cloud-product-card img{width:100%;height:95px;object-fit:cover;border-radius:8px;background:#f0f0ed}
+.cloud-product-placeholder{display:flex;align-items:center;justify-content:center;width:100%;height:95px;border-radius:8px;background:#edf1e9;color:#344e40;font-size:12px}
+.cloud-product-card small{font-size:12px;color:#415248}
 </style></head>
 <body>
 <header><div class="top"><div class="brand-head"><img id="headerLogo" alt="Logo de Gula" hidden><div><strong id="headerBrandName">GULA</strong><small>Comandas 2.0 · Pruebas</small></div></div><button id="signout" hidden>Cerrar sesión</button></div></header>
-<div class="notice">DEMO LOCAL · Sin sincronización · No registrar ventas reales</div>
-<div id="auth" class="panel"><h1>Acceso</h1><p class="muted">Ingresa con tu usuario de Firebase del proyecto de pruebas.</p><form id="login"><label for="email">Correo electrónico</label><input id="email" autocomplete="username" type="email" required><label class="spaced" for="pwd">Contraseña</label><input id="pwd" type="password" autocomplete="current-password" required><button id="loginbtn" class="primary spaced" type="submit">Ingresar</button><p id="loginerror" class="error" role="alert"></p></form><p class="muted sub">La autenticación es real; las operaciones de esta demostración son locales.</p></div>
-<div id="accessGate" class="panel" hidden role="status"><h2 id="accessGateTitle">Verificando acceso</h2><p id="accessGateMessage" class="muted">Comprobando tu autorización en Firebase…</p><p class="muted sub">Los pedidos y datos de esta demostración siguen siendo locales. La administración de membresías requiere configurar Firestore primero.</p></div>
+<div class="notice">ENTORNO DE PRUEBAS · Datos compartidos en Firebase · No registrar ventas reales</div>
+<div id="auth" class="panel"><h1>Acceso</h1><p class="muted">Ingresa con tu usuario de Firebase del proyecto de pruebas.</p><form id="login"><label for="email">Correo electrónico</label><input id="email" autocomplete="username" type="email" required><label class="spaced" for="pwd">Contraseña</label><input id="pwd" type="password" autocomplete="current-password" required><button id="loginbtn" class="primary spaced" type="submit">Ingresar</button><p id="loginerror" class="error" role="alert"></p></form><p class="muted sub">Los módulos operativos utilizan Firebase de pruebas.</p></div>
+<div id="accessGate" class="panel" hidden role="status"><h2 id="accessGateTitle">Verificando acceso</h2><p id="accessGateMessage" class="muted">Comprobando tu autorización en Firebase…</p><p class="muted sub">El acceso a los datos compartidos requiere una membresía activa.</p></div>
 <div id="app" hidden>
 <nav id="desktopNav"></nav>
 <main>
@@ -370,6 +389,102 @@ body.picker-open{overflow:hidden}
 
 <div class="panel"><h2 id="rDetailHeading">Detalle de comandas</h2><div id="reportDetails"></div></div><div class="panel"><h2>Movimientos de Caja del período</h2><p class="muted sub">Este cuadro usa la fecha real de cada movimiento y el período seleccionado arriba. Las demás búsquedas corresponden a comandas.</p><div id="reportCashDetail" class="spaced"></div></div>
 </section>
+<section id="cloud" hidden><h1>Gula Comandas</h1>
+<p class="muted sub">Entorno compartido de pruebas. No modifica ni migra las comandas de demostración.</p>
+<div id="cloudWorkspace">
+<div class="panel" data-live-panel="status"><h2>Estado</h2><p data-cloud="message" class="muted sub" role="status">Esperando acceso autorizado.</p><p data-cloud="pendingNotice" class="sub" role="alert"></p><div class="buttons"><button type="button" class="secondary" data-cloud-action="checkPending">Comprobar operaciones pendientes</button></div></div>
+<div class="panel" data-live-panel="new"><h2>Nueva Comanda compartida</h2>
+<div class="grid">
+<div><label>Cliente</label><input data-cloud="customer" list="gulaCloudCustomerSuggestions" maxlength="100" autocomplete="off" placeholder="Escribe 4 letras para buscar"><datalist id="gulaCloudCustomerSuggestions"></datalist><small data-cloud="customerHint" class="muted sub">Puedes escribir un cliente nuevo.</small><button type="button" class="secondary" data-cloud-action="quickClient">Guardar nuevo cliente en el catálogo</button></div>
+<div><label>Entrega</label><input data-cloud="date" type="date"></div>
+<div><label>Hora de entrega (opcional)</label><input data-cloud="window" type="time"></div>
+<div><label>Producto</label><select data-cloud="product"></select></div>
+<div><label>Opción</label><select data-cloud="option"><option value="">Sin opción</option></select></div>
+<div><label>Cantidad</label><input data-cloud="quantity" type="number" min="1" max="99" value="1"></div>
+</div>
+<p class="muted sub">Productos por fotografía (vista predeterminada). El listado también está disponible arriba.</p>
+<div data-cloud="categoryFilters" class="buttons" role="group" aria-label="Categorías de productos"></div>
+<div data-cloud="productCards" class="cloud-product-cards"></div>
+<p data-cloud="stockHint" class="muted sub" role="status"></p>
+<label>Observaciones</label><textarea data-cloud="notes" rows="2"></textarea>
+<div class="buttons"><button type="button" class="secondary" data-cloud-action="addLine">Agregar producto al pedido</button></div>
+<div data-cloud="cart" class="spaced"></div><p data-cloud="cartTotal" class="sub">Total estimado: $0</p>
+<div class="buttons"><button type="button" class="primary" data-cloud-action="new">Guardar comanda en Firebase</button></div>
+<div class="buttons"><button type="button" class="secondary" data-cloud-action="editOrder">Guardar cambios en comanda seleccionada</button></div>
+<p data-cloud="productCount" class="muted sub"></p></div>
+<div class="panel" data-live-panel="history"><h2>Historial Comandas compartidas</h2>
+<label>Buscar cliente o número</label><input data-cloud="search" type="search" placeholder="Buscar">
+<div data-cloud="orders" class="spaced"></div>
+<h3>Comanda seleccionada</h3><p data-cloud="selectedOrder" class="muted sub">Selecciona una comanda del historial</p>
+<div class="grid"><div><label>Abono ($)</label><input type="number" min="1" data-cloud="amount"></div>
+<div><label>Medio</label><select data-cloud="method"><option value="efectivo">Efectivo</option><option value="tef">TEF</option></select></div></div>
+<div class="buttons"><button class="primary" type="button" data-cloud-action="payment">Registrar abono</button></div><div class="buttons"><button class="secondary" type="button" data-cloud-action="closeOrder">Cerrar comanda</button></div>
+<details class="spaced"><summary>Reabrir comanda (administración)</summary>
+<label>Motivo</label><input data-cloud="reopenReason" maxlength="300" placeholder="Indica el motivo de reapertura">
+<div class="buttons"><button class="secondary" type="button" data-cloud-action="reopenOrder">Reabrir comanda</button></div></details>
+<details class="spaced"><summary>Anular / Devolver (administración)</summary>
+<label>Motivo de anulación</label><input data-cloud="reason" placeholder="Motivo obligatorio">
+<div class="buttons"><button class="secondary" type="button" data-cloud-action="cancel">Anular comanda</button></div>
+<div class="grid"><div><label>Devolución ($)</label><input data-cloud="refundAmount" type="number" min="1"></div>
+<div><label>Medio</label><select data-cloud="refundMethod"><option value="efectivo">Efectivo</option><option value="tef">TEF</option></select></div></div>
+<div class="buttons"><button class="secondary" type="button" data-cloud-action="refund">Registrar devolución</button></div></details></div>
+<div class="panel" data-live-panel="products"><h2>Productos</h2><div data-cloud="productList"></div>
+<details><summary>Agregar o editar producto</summary><div class="grid">
+<div><label>Producto existente</label><select data-cloud="productEdit"><option value="">Nuevo producto</option></select></div>
+<div><label>Nombre</label><input data-cloud="productName"></div>
+<div><label>Categoría</label><input data-cloud="productCategory"></div>
+<div><label>Precio ($)</label><input data-cloud="productPrice" type="number" min="0"></div>
+<div><label>Stock</label><select data-cloud="stockMode"><option value="permanent">Permanente</option><option value="dated">Por fecha</option></select></div></div>
+<label>Opciones y recargos (una por línea: nombre|recargo)</label>
+<textarea data-cloud="productOptions" rows="3" placeholder="Manjar|0&#10;Nutella|500"></textarea>
+<div class="buttons"><button type="button" data-cloud-action="product">Guardar producto</button></div></details></div>
+<div class="panel" data-live-panel="clients"><h2>Clientes</h2><p data-cloud="clientCount" class="muted sub"></p>
+<details><summary>Agregar o editar cliente</summary><div class="grid">
+<div><label>Cliente existente</label><select data-cloud="clientEdit"><option value="">Nuevo cliente</option></select></div>
+<div><label>Nombre</label><input data-cloud="clientName"></div>
+<div><label>Teléfono</label><input data-cloud="clientPhone"></div></div>
+<label>Observaciones</label><textarea data-cloud="clientNotes"></textarea>
+<div class="buttons"><button type="button" data-cloud-action="client">Guardar cliente</button></div></details></div>
+<div class="panel" data-live-panel="inventory"><h2>Inventario</h2><div data-cloud="inventoryList"></div>
+<details><summary>Movimiento de existencias</summary><div class="grid">
+<div><label>Producto</label><select data-cloud="inventoryProduct"></select></div>
+<div><label>Fecha (si aplica)</label><input type="date" data-cloud="inventoryDate"></div>
+<div><label>Cantidad (positiva o negativa)</label><input data-cloud="inventoryDelta" type="number" step="1"></div>
+<div><label>Motivo</label><input data-cloud="inventoryReason"></div></div>
+<div class="buttons"><button type="button" data-cloud-action="adjust">Registrar ajuste</button></div></details></div>
+<div class="panel" data-live-panel="cash"><h2>Caja</h2><p data-cloud="cashTotal" class="muted sub"></p>
+<details><summary>Entrada, salida o retiro</summary><div class="grid">
+<div><label>Movimiento</label><select data-cloud="cashDirection"><option value="in">Ingreso</option><option value="out">Egreso o retiro</option></select></div>
+<div><label>Categoría</label><input data-cloud="cashCategory"></div>
+<div><label>Importe</label><input data-cloud="cashAmount" type="number" min="1"></div>
+<div><label>Medio</label><select data-cloud="cashMethod"><option value="efectivo">Efectivo</option><option value="tef">TEF</option></select></div>
+<div><label>Detalle</label><input data-cloud="cashNote"></div></div>
+<div class="buttons"><button type="button" data-cloud-action="cash">Registrar movimiento</button></div></details>
+<details><summary>Cierre de caja (administración)</summary><div class="grid">
+<div><label>Día</label><input type="date" data-cloud="closeDay"></div>
+<div><label>Saldo inicial</label><input data-cloud="openingCash" type="number" min="0" value="0"></div>
+<div><label>Contado físicamente</label><input data-cloud="physicalCash" type="number" min="0"></div></div>
+<div class="buttons"><button type="button" data-cloud-action="preview">Revisar caja</button></div>
+<div data-cloud="closePreview" class="spaced" role="status">Pulsa Revisar caja para consultar el resumen.</div>
+<label><input data-cloud="pendingReviewed" type="checkbox"> Revisé las comandas pendientes</label>
+<div class="buttons"><button class="secondary" type="button" data-cloud-action="close">Confirmar cierre</button></div></details></div>
+<div class="panel" data-live-panel="reports"><h2>Informes compartidos</h2>
+<p class="muted sub">Ventas según fecha de pedido o entrega; movimientos de caja según la fecha en que se cobraron o pagaron. No son el mismo importe.</p>
+<div class="grid">
+<div><label>Desde</label><input data-cloud="reportFrom" type="date"></div>
+<div><label>Hasta</label><input data-cloud="reportTo" type="date"></div>
+<div><label>Fecha de las comandas</label><select data-cloud="reportDateType"><option value="delivery">Fecha de entrega</option><option value="created">Fecha del pedido</option></select></div>
+<div><label>Cliente</label><input data-cloud="reportCustomer" placeholder="Todos"></div>
+<div><label>Estado</label><select data-cloud="reportStatus"><option value="all">Todos</option><option value="open">Abiertas</option><option value="closed">Cerradas</option><option value="canceled">Anuladas</option><option value="pending">Pendientes</option><option value="partial">Abonadas</option><option value="paid">Pagadas</option></select></div>
+</div>
+<div class="buttons"><button class="secondary" type="button" data-cloud-action="report">Consultar período en Firebase</button><button class="secondary" type="button" data-cloud-action="exportReport">Exportar informe a CSV</button></div>
+<p data-cloud="reportWarning" class="muted sub" role="status"></p>
+<div data-cloud="reportSummary"></div>
+<div data-cloud="reportProducts" class="spaced"></div>
+</div>
+<div class="panel" data-live-panel="backup"><h2>Respaldo de Firebase</h2><p class="muted sub">Solo administración. Descarga los registros compartidos en un archivo JSON privado. No incluye contraseñas ni reemplaza el respaldo automático pendiente.</p>
+<div class="buttons"><button type="button" class="secondary" data-cloud-action="backup">Exportar datos de Firebase</button></div></div>
+</div></section>
 <section id="admin" hidden><h1>Administración</h1>
 <div class="panel"><h2>Personalización de la demostración</h2><p class="muted sub">Estas preferencias son personales y solo afectan a este navegador. No cambian la imagen de otros usuarios ni los ajustes globales de Gula.</p>
 <div class="grid"><div><label for="adminTheme">Paleta de colores</label><select id="adminTheme"><option value="gula">Verde Gula</option><option value="terracotta">Terracota</option><option value="slate">Azul pizarra</option><option value="neutral">Blanco y negro</option></select></div>
@@ -424,18 +539,42 @@ body.picker-open{overflow:hidden}
 <hr class="spaced"><h2>Datos de demostración de este navegador</h2><p class="muted">Borrar estos datos NO afecta Firebase ni el sistema anterior. Esta operación tampoco borra los archivos de respaldo que hayas descargado.</p><button class="danger" id="clearDemo">Borrar datos de demostración</button></div></section>
 </main><div class="mobile-nav" id="mobileNav"></div><div id="productPickerOverlay" class="product-picker-overlay" hidden><div class="product-picker-backdrop" data-dismiss-picker="true"></div><div class="product-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" tabindex="-1"><div class="line"><h2 id="pickerTitle">Producto</h2><button id="pickerClose" class="secondary" type="button" aria-label="Cerrar">✕</button></div><p id="pickerCategory" class="muted sub"></p><div id="pickerPhoto"></div><p id="pickerBasePrice" class="sub"></p><div id="pickerChoiceWrap" hidden><label for="pickerChoice">Opción</label><select id="pickerChoice"></select></div><label class="spaced" for="pickerQuantity">Cantidad</label><div class="picker-quantity"><button id="pickerMinus" type="button" class="secondary" aria-label="Restar uno">−</button><input id="pickerQuantity" type="number" inputmode="numeric" min="0" max="99" step="1" value="1" aria-label="Cantidad del producto"><button id="pickerPlus" type="button" class="secondary" aria-label="Sumar uno">+</button></div><p id="pickerStock" class="muted sub"></p><p class="picker-subtotal"><span>Subtotal</span><strong id="pickerSubtotal">$0</strong></p><p id="pickerError" class="error" role="alert"></p><div class="buttons"><button id="pickerSave" type="button" class="primary">Confirmar cantidad</button><button id="pickerCancel" type="button" class="secondary">Cancelar</button></div></div></div>
 </div>
+<script>
+(function(){
+ var form=document.getElementById('login'),status=document.getElementById('loginerror');
+ var ready=false,failed=false;
+ function show(text){if(!ready){failed=true;status.textContent=text;}}
+ form.addEventListener('submit',function(e){if(!ready){e.preventDefault();show('El sistema de acceso todavía no ha cargado. Recarga la página.');}});
+ window.addEventListener('error',function(e){
+  if(ready)return;
+  var target=e.target, file=e.filename||(target&&target.src)||'';
+  var name=file.split('/').pop().split('?')[0];
+  show('Error al iniciar la aplicación'+(name?' ('+name+')':'')+'. '+(e.message||'No se pudo cargar un módulo.'));
+ },true);
+ window.addEventListener('unhandledrejection',function(e){if(!ready)show('Error de inicio: '+((e.reason&&e.reason.code)||'No se pudo inicializar Firebase')+'.');});
+ window.gulaLoginReady=function(){ready=true;status.textContent='';};
+ setTimeout(function(){if(!ready&&!failed)show('El sistema de acceso no terminó de cargar. Revisa la conexión y recarga la página.');},15000);
+})();
+</script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import {simulateRole,PERMISSIONS,ROLE_DEFAULTS} from './src/access-policy.mjs';
 import {normalizeDemoMember,effectiveDemoPermissions,validateDemoRoster} from './src/user-admin-draft.mjs';
 import {membershipApi} from './src/firebase-members.mjs';
+import {attachCloudWorkspace} from './src/cloud-workspace.mjs';
+import {LIVE_SALES_ENABLED,resolveScreen} from './src/release-mode.mjs';
+// Interfaz unificada para el proyecto de pruebas; no autoriza ventas reales.
+const SHARED_TEST_UI=true;
+const SHARED_UI=LIVE_SALES_ENABLED||SHARED_TEST_UI;
+import {openReceiptPrint} from './src/cloud-receipts.mjs';
+import {demoOrderForReceipt} from './src/receipt-print-adapter.mjs';
 import {clientPurchaseReport,validBirthday,birthdayInDays,birthdayAlerts,birthdayWindowOffset,birthdayWindowClients} from './src/client-insights.mjs';
 const firebase=initializeApp({apiKey:"AIzaSyA_56edZKtiysPPNc9geqA687gQBXjGxgY",authDomain:"gula-comandas-2-0-pruebas.firebaseapp.com",projectId:"gula-comandas-2-0-pruebas",storageBucket:"gula-comandas-2-0-pruebas.firebasestorage.app",messagingSenderId:"230420123464",appId:"1:230420123464:web:63564b926d6bbfee70ed7d"});
 const auth=getAuth(firebase),accessApi=membershipApi(firebase,'gula'),$=id=>document.getElementById(id),money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n);
 const blank=()=>({orders:[],clients:[],products:[{id:'d1',name:'Churros clásicos (ejemplo)',price:4000,stock:15},{id:'d2',name:'Brownie (ejemplo)',price:1000,stock:20}]});
 let state=blank(), user=null, section='new', editingIndex=null, selectedClientId=null, editingClientId=null, viewingClientId=null;
-const menu=[['new','Nueva Comanda'],['history','Historial Comandas'],['products','Productos'],['clients','Clientes'],['cash','Caja'],['reports','Informes'],['admin','Administración']];
+const menu=[['new','Nueva Comanda'],['history','Historial Comandas'],['products','Productos'],['clients','Clientes'],['cash','Caja'],['reports','Informes'],['cloud','Ventas compartidas'],['admin','Administración']];
 const storageKey=uid=>'gula2_demo_v1_'+uid;
 
 const appearanceKey=uid=>'gula2_personal_appearance_v1_'+uid;
@@ -504,10 +643,42 @@ $('syncAuditRun').addEventListener('click',runSyncAudit);
 $('syncAuditExport').addEventListener('click',()=>{const audit=inspectLocalIntegrity(state);const payload={format:'gula2-diagnostic-report',version:1,generatedAt:new Date().toISOString(),summary:audit.summary,issues:audit.issues,note:'No contiene pedidos ni listas de clientes; las observaciones pueden incluir nombres o números de comandas. Guardar en privado.'};jsonDownload('gula2-diagnostico-'+new Date().toISOString().slice(0,10)+'.json',payload);$('syncAuditStatus').textContent='Diagnóstico exportado. Revisa Descargas o Archivos.'});
 
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function showOnlySection(id){const main=$('app').querySelector('main');if(!main)return;for(const node of main.children){if(node.tagName!=='SECTION'){node.hidden=true;node.style.display='none';continue}const active=node.id===id;node.hidden=!active;node.dataset.activeView=String(active);node.style.setProperty('display',active?'block':'none','important')}document.documentElement.dataset.activeModule=id}
+function showOnlySection(id){
+ const route=SHARED_UI&&id==='backup'?{section:'cloud',panel:'backup'}:resolveScreen(id,{live:SHARED_UI}),main=$('app').querySelector('main');if(!main)return;
+ for(const node of main.children){
+  if(node.tagName!=='SECTION'){node.hidden=true;node.style.display='none';continue}
+  const active=node.id===route.section;
+  node.hidden=!active;node.dataset.activeView=String(active);
+  node.style.setProperty('display',active?'block':'none','important');
+ }
+ if(SHARED_UI&&route.section==='cloud'){
+  for(const panel of $('cloudWorkspace').querySelectorAll('[data-live-panel]')){
+   const name=panel.dataset.livePanel;
+   // Estado permanece visible para avisar errores de conexión y operaciones pendientes.
+   const visible=name==='status'||(route.panel?name===route.panel:true);
+   panel.hidden=!visible;panel.style.display=visible?'':'none';
+  }
+ }
+ document.documentElement.dataset.activeModule=id;
+}
 function scrollModuleToStart(id){const reset=()=>{if(section!==id)return;document.documentElement.scrollTop=0;document.body.scrollTop=0;window.scrollTo({top:0,left:0,behavior:'instant'});const main=$('app').querySelector('main');if(main&&main.scrollTop)main.scrollTop=0};reset();requestAnimationFrame(()=>{reset();requestAnimationFrame(reset)});setTimeout(reset,80)}
-function go(id){if(!menu.some(([key])=>key===id))return;if(id!=='new')closeProductPicker();if(id!=='new'&&editingIndex!==null)cancelEdit();section=id;showOnlySection(id);renderNav();render();showOnlySection(id);scrollModuleToStart(id)}
-function renderNav(){for(const id of ['desktopNav','mobileNav'])$(id).innerHTML=menu.map(([key,label])=>'<button type="button" data-page="'+key+'" class="'+(key===section?'on':'')+'">'+escapeHTML(label)+'</button>').join('')}
+function go(id){
+ if(!menu.some(([key])=>key===id)&&!(SHARED_UI&&['inventory','backup'].includes(id)))return;
+ if(!SHARED_UI){
+  if(id!=='new')closeProductPicker();
+  if(id!=='new'&&editingIndex!==null)cancelEdit();
+ }
+ section=id;showOnlySection(id);renderNav();
+ if(!SHARED_UI)render();
+ showOnlySection(id);scrollModuleToStart(id);
+}
+function renderNav(){
+ const links=SHARED_UI?
+  [...menu.filter(([key])=>key!=='cloud'&&key!=='admin'),['inventory','Inventario'],['backup','Respaldos'],['admin','Administración']]:menu;
+ for(const id of ['desktopNav','mobileNav'])
+  $(id).innerHTML=links.map(([key,label])=>
+   '<button type="button" data-page="'+key+'" class="'+(key===section?'on':'')+'">'+escapeHTML(label)+'</button>').join('');
+}
 for(const id of ['desktopNav','mobileNav'])$(id).addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
 const baseCategories=[];
 function categoryNames(){const names=Array.isArray(state.categories)?state.categories:[];const used=state.products.map(p=>p.category||'').filter(Boolean);const values=[...baseCategories,...names,...used].filter(x=>typeof x==='string'&&x.trim());const out=[];for(const name of values)if(!out.some(n=>normalizeName(n)===normalizeName(name)))out.push(name.trim());return out}
@@ -651,6 +822,13 @@ $('historyPaymentConfirm').addEventListener('click',()=>{
  const number=o.number,remaining=orderBalance(o),status=orderStatus(o);closeHistoryPayment();render();$('historyFeedback').textContent=(status==='Pagado'?'Pago completo':'Abono parcial')+' registrado para '+number+'. '+(remaining>0?'Saldo pendiente: '+money(remaining)+'. La comanda aparece en amarillo.':'La comanda ahora aparece en verde.');
 });
 $('historyList').addEventListener('click',e=>{
+ const print=e.target.closest('button[data-print-order]');if(print){
+  const order=state.orders[Number(print.dataset.printOrder)];
+  if(!order)return;
+  try{openReceiptPrint(demoOrderForReceipt(order),{widthMm:58,type:'customer'})}
+  catch(error){$('historyFeedback').textContent='No se pudo abrir la impresión: '+(error.message||error)}
+  return;
+ }
  const pay=e.target.closest('button[data-history-pay]');if(pay){openHistoryPayment(Number(pay.dataset.historyPay));return}
  const b=e.target.closest('button[data-edit]');if(b){closeHistoryPayment();editOrder(Number(b.dataset.edit));return}
  const cancel=e.target.closest('button[data-cancel]');if(cancel){closeHistoryPayment();cancelOrder(Number(cancel.dataset.cancel))}
@@ -677,7 +855,9 @@ function renderHistory(){
  if(!matched.length){$('historyList').innerHTML='<div class="empty">No hay comandas para estos filtros.</div>';return}
  $('historyList').innerHTML='<div class="history-order-list">'+matched.map(({o,i})=>{
   const status=orderStatus(o),kind=status==='Pagado'?'paid':status==='Anulada'?'canceled':status==='Abonado'?'partial':'pending';
-  return '<article class="history-order-card history-'+kind+'"><div class="history-order-main"><div class="history-order-heading"><strong>'+escapeHTML(o.number)+'</strong><span class="history-status history-status-'+kind+'">'+escapeHTML(status)+'</span></div><div class="history-order-client">'+escapeHTML(o.customer)+'</div><div class="history-order-detail"><span>Entrega: '+escapeHTML(formatDateCL(o.delivery)||'Sin fecha')+(o.deliveryTime?' · '+escapeHTML(o.deliveryTime):'')+'</span><span>Total: <b>'+money(Number(o.total||0))+'</b></span>'+(status==='Abonado'?'<span>Saldo: <b>'+money(orderBalance(o))+'</b></span>':'')+'</div></div><div class="history-order-actions">'+(o.canceled?'<small class="muted">Anulada · '+escapeHTML(o.cancelReason||'Sin detalle')+'</small>':'<button class="secondary" type="button" data-edit="'+i+'">Editar</button>'+(orderBalance(o)>0?'<button class="primary" type="button" data-history-pay="'+i+'">Registrar pago</button>':'')+'<button class="danger" type="button" data-cancel="'+i+'">Anular</button>')+'</div>'+historyPaymentDetail(o)+'</article>'
+  return '<article class="history-order-card history-'+kind+'"><div class="history-order-main"><div class="history-order-heading"><strong>'+escapeHTML(o.number)+'</strong><span class="history-status history-status-'+kind+'">'+escapeHTML(status)+'</span></div><div class="history-order-client">'+escapeHTML(o.customer)+'</div><div class="history-order-detail"><span>Entrega: '+escapeHTML(formatDateCL(o.delivery)||'Sin fecha')+(o.deliveryTime?' · '+escapeHTML(o.deliveryTime):'')+'</span><span>Total: <b>'+money(Number(o.total||0))+'</b></span>'+(status==='Abonado'?'<span>Saldo: <b>'+money(orderBalance(o))+'</b></span>':'')+'</div></div><div class="history-order-actions">'+(o.canceled?'<small class="muted">Anulada · '+escapeHTML(o.cancelReason||'Sin detalle')+'</small>':'<button class="secondary" type="button" data-edit="'+i+'">Editar</button>'+(orderBalance(o)>0?'<button class="primary" type="button" data-history-pay="'+i+'">Registrar pago</button>':'')+'<button class="danger" type="button" data-cancel="'+i+'">Anular</button>')+
+   '<button class="secondary" type="button" data-print-order="'+i+'">Imprimir comanda 58 mm</button></div>'+
+   historyPaymentDetail(o)+'</article>'
  }).join('')+'</div>';
 }
 $('historySearch').addEventListener('input',renderHistory);
@@ -971,7 +1151,8 @@ persist();cancelEdit();go('history');$('historyFeedback').textContent=(old?'Coma
 $('addClient').addEventListener('click',()=>{const name=$('clientName').value.trim(),phone=$('clientPhone').value.trim(),email=$('clientEmail').value.trim(),address=$('clientAddress').value.trim(),notes=$('clientNotes').value.trim(),birthday=$('clientBirthday').value,msg=$('clientFormMessage');msg.className='error';if(!name){msg.textContent='Debes indicar el nombre.';return}if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.textContent='Revisa el correo ingresado.';return}if(birthday&&!validBirthday(birthday)){msg.textContent='Revisa la fecha de nacimiento.';return}if(editingClientId){const c=state.clients.find(c=>c.id===editingClientId);if(!c)return;Object.assign(c,{name,phone,email,address,notes,birthday});persist();viewingClientId=c.id;resetClientEditor();renderClients();$('clientDetail').scrollIntoView({behavior:'smooth',block:'start'});return}const c={id:crypto.randomUUID(),name,phone,email,address,notes,birthday,createdAt:new Date().toISOString()};state.clients.push(c);persist();viewingClientId=c.id;resetClientEditor();renderClients();$('clientDetail').scrollIntoView({behavior:'smooth',block:'start'})});
 $('addProduct').addEventListener('click',()=>{const name=$('pName').value.trim(),price=Number($('pPrice').value),category=$('pCategory').value.trim();if(!name||!Number.isSafeInteger(price)||price<0||price>10000000)return alert('Ingresa un nombre y un precio válido.');state.products.push({id:'d'+Date.now(),name,price,stock:0,category,options:[],photo:null,cost:null});$('pName').value='';$('pPrice').value='';$('pCategory').value='';persist();render()});
 $('clearDemo').addEventListener('click',()=>{if(confirm('¿Borrar SOLO los datos locales de demostración de este navegador?')){state=blank();persist();render();go('new')}});
-$('login').addEventListener('submit',async e=>{e.preventDefault();$('loginbtn').disabled=true;$('loginerror').textContent='';try{await signInWithEmailAndPassword(auth,$('email').value,$('pwd').value);$('pwd').value=''}catch(err){$('loginerror').textContent='No fue posible ingresar ('+err.code+'). Revisa correo y contraseña.'}finally{$('loginbtn').disabled=false}});
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('loginbtn').disabled=true;$('loginerror').textContent='Conectando con Firebase…';try{await signInWithEmailAndPassword(auth,$('email').value,$('pwd').value);$('pwd').value=''}catch(err){$('loginerror').textContent='No fue posible ingresar ('+err.code+'). Revisa correo y contraseña.'}finally{$('loginbtn').disabled=false}});
+window.gulaLoginReady();
 $('signout').addEventListener('click',()=>signOut(auth));
 // Nunca autorizar a partir de datos guardados en el navegador.
 let accessState=null,stopMembership=()=>{},authEpoch=0,staffRows=[],editingStaffUid=null;
@@ -1095,10 +1276,13 @@ function showAccessState(result,epoch){
  $('demoUserPanel').hidden=true;
  if(active){
   $('accessGateMessage').textContent='';
-  if(!alreadyActive){load(user.uid);loadAppearance();loadDemoUsers();loadBirthdayRange();renderTemplates();go('new');}
+  if(!alreadyActive){
+   if(!SHARED_UI){load(user.uid);loadDemoUsers();loadBirthdayRange();renderTemplates();}
+   loadAppearance();go('new');cloudWorkspace.start();
+  }
   if(result.membership.roleId==='principal_admin'&&!alreadyActive)refreshFirebaseStaff();
  }else{
-  state=blank();staffRows=[];displayFirebaseStaff();
+  cloudWorkspace.stop();state=blank();staffRows=[];displayFirebaseStaff();
   const messages={
    loading:['Verificando acceso','Comprobando tu membresía en Firebase…'],
    missing:['Acceso pendiente','Tu usuario se autenticó, pero no tiene una membresía de Gula. Solicita al administrador que habilite tu UID.'],
@@ -1110,9 +1294,10 @@ function showAccessState(result,epoch){
   $('accessGateTitle').textContent=message[0];$('accessGateMessage').textContent=message[1];
  }
 }
+const cloudWorkspace=attachCloudWorkspace($('cloudWorkspace'),firebase,()=>user,()=>accessState);
 firebaseStaffClear();
 onAuthStateChanged(auth,u=>{
- stopMembership();stopMembership=()=>{};authEpoch++;
+ stopMembership();cloudWorkspace.stop();stopMembership=()=>{};authEpoch++;
  user=u;accessState=null;
  $('auth').hidden=!!u;$('app').hidden=true;$('accessGate').hidden=!u;$('signout').hidden=!u;
  if(u){
